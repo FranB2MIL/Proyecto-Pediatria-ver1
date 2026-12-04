@@ -17,7 +17,11 @@ const FIELDS = [
 
 // onSave recibe los datos ya validados y devuelve una promesa: si falla, el modal
 // queda abierto y muestra el error; si sale bien, el que lo abrió decide cerrarlo.
-const EditProfileModal = ({ profile, onClose, onSave }) => {
+  const EditProfileModal = ({
+  profile, onClose, onSave,
+  title = 'Editar mis datos',
+  note = 'Para cambiar el DNI o el email contactá a tu doctor/clínica.',
+  }) => {
   const [formData, setFormData] = useState(() => toProfileForm(profile))
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
@@ -60,7 +64,7 @@ const EditProfileModal = ({ profile, onClose, onSave }) => {
   return (
     <Modal show={true} onHide={handleClose} centered>
       <Modal.Header closeButton={!saving}>
-        <Modal.Title className={styles.modalTitle}>Editar mis datos</Modal.Title>
+        <Modal.Title className={styles.modalTitle}>{title}</Modal.Title>
       </Modal.Header>
 
       <Modal.Body>
@@ -94,7 +98,7 @@ const EditProfileModal = ({ profile, onClose, onSave }) => {
               </div>
             )
           })}
-          <p className={styles.readOnlyNote}>Para cambiar el DNI o el email contactá a tu doctor/clínica.</p>
+          <p className={styles.readOnlyNote}>{note}</p>
         </form>
       </Modal.Body>
 
