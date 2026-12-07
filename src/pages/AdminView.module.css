@@ -30,3 +30,36 @@
 .cardSection {
   width: 100%;
 }
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  padding: 20px clamp(16px, 3vw, 48px) 0;
+}
+
+.tab {
+  background: transparent;
+  border: 1px solid #efe7dc;
+  border-radius: 999px;
+  padding: 8px 18px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: #5c544c;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tab:hover {
+  border-color: #d8cdbf;
+}
+
+.tabActive {
+  background-color: #c0392b;
+  border-color: #c0392b;
+  color: #ffffff;
+}
+
+.emptyMessage {
+  color: #6e655d;
+  margin: auto;
+}
