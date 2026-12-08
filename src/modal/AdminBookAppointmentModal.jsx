@@ -5,6 +5,7 @@ import PatientWeekGrid from '../components/patientWeekGrid/PatientWeekGrid'
 import { getPatientAvailableSlots } from '../services/adminService'
 import { getWeekDays, shiftWeeks, formatWeekRange, formatLongDate, toDateKey } from '../utils/dateUtils'
 import { getErrorMessage } from '../utils/errorMessages'
+import { isActiveDoctor } from '../utils/doctorStatus'
 import styles from '../pages/PatientBookingView.module.css'
 import confirmStyles from './PatientConfirmModal.module.css'
 
@@ -16,7 +17,8 @@ const toSlotsErrorMessage = (err) =>
       : getErrorMessage(err)
 
 const AdminBookAppointmentModal = ({ patient, onClose, onBook }) => {
-  const doctors = patient.doctors
+  // Solo se ofrecen médicos activos
+  const doctors = patient.doctors.filter(isActiveDoctor)
   const [doctorId, setDoctorId] = useState(() => (doctors.length > 0 ? String(doctors[0].id) : ''))
   const [weekDate, setWeekDate] = useState(() => new Date())
   const [reloadKey, setReloadKey] = useState(0)

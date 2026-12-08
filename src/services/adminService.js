@@ -35,6 +35,13 @@ export async function updateAdminPatient(patientId, data) {
   });
 }
 
+// Baja de la cuenta entera (si es médico, también deja de serlo)
+export async function deleteAdminPatient(patientId) {
+  return await apiFetch(`/admin/patients/${patientId}`, {
+    method: 'DELETE',
+  });
+}
+
 export async function getPatientAppointments(patientId) {
   const appointments = await apiFetch(`/admin/patients/${patientId}/appointments`);
   return appointments.map(withDoctorName);
