@@ -7,12 +7,13 @@ import DoctorList from '../components/doctorList/DoctorList';
 import DoctorCard from '../components/doctorCard/DoctorCard';
 import AdminPatientList from '../components/adminPatientList/AdminPatientList';
 import AdminPatientCard from '../components/adminPatientCard/AdminPatientCard';
-import { updateDoctor } from '../services/doctorService';
+import { updateDoctor, deactivateDoctor, reactivateDoctor } from '../services/doctorService';
 import {
   getAdminPatients,
   assignPatientToDoctor,
   removePatientFromDoctor,
-  updateAdminPatient
+  updateAdminPatient,
+  deleteAdminPatient
 } from '../services/adminService';
 
 function AdminView() {
@@ -78,6 +79,58 @@ function AdminView() {
     await loadPatients();
   };
 
+  // usePatientAppointments solo recarga al cambiar de paciente: la baja de un médico
+  // cancela turnos en el back, así que se pide de nuevo a mano.
+  // Si el refresco falla no es un error de la acción: la lista queda como estaba.
+  const reloadSelectedAppointments = async () => {
+    try {
+      await reloadAppointments();
+    } catch {
+      // Sin manejo: se ve actualizado al volver a seleccionar al paciente
+    }
+  };
+
+  const refreshAfterDoctorChange = async () => {
+    await loadPatients();
+    if (selectedPatientId) await reloadSelectedAppointments();
+  };
+
+  // Actualiza la card y la lista de médicos sin recargar
+  const applyDoctorStatus = (isActive) => {
+    const updated = { ...selectedDoctor, isActive };
+    setSelectedDoctor(updated);
+    setUpdatedDoctor(updated);
+  };
+
+  const handleDeactivateDoctor = async (id) => {
+    await deactivateDoctor(id);
+    applyDoctorStatus(false);
+    await refreshAfterDoctorChange();
+  };
+
+  const handleReactivateDoctor = async (id) => {
+    await reactivateDoctor(id);
+    applyDoctorStatus(true);
+    await refreshAfterDoctorChange();
+  };
+
+  // Reactivado desde "Agregar Doctor" (POST /Doctor devolvió 200)
+  const handleDoctorReactivated = async (doctor) => {
+    if (selectedDoctor && doctor?.id === selectedDoctor.id) {
+      setSelectedDoctor({ ...selectedDoctor, isActive: true });
+    }
+    await refreshAfterDoctorChange();
+  };
+
+  const handleDeletePatient = async (patientId) => {
+    await deleteAdminPatient(patientId);
+    setSelectedPatientId(null);
+    // Misma cuenta (un solo Id): si era el médico seleccionado, ya no existe
+    if (selectedDoctor?.id === patientId) setSelectedDoctor(null);
+    await loadPatients();
+    if (selectedPatientId && selectedPatientId !== patientId) await reloadSelectedAppointments();
+  };
+
   return (
     <div className={styles.page}>
       <TopBar name={user?.name} />
@@ -105,6 +158,7 @@ function AdminView() {
             <DoctorList
               onSelectDoctor={setSelectedDoctor}
               updatedDoctor={updatedDoctor}
+              onDoctorReactivated={handleDoctorReactivated}
             />
 
             <div className={styles.infoColumn}>
@@ -116,6 +170,8 @@ function AdminView() {
                     allPatients={patients}
                     onAssignPatient={handleAssignPatient}
                     onRemovePatient={handleRemovePatient}
+                    onDeactivateDoctor={handleDeactivateDoctor}
+                    onReactivateDoctor={handleReactivateDoctor}
                   />
                 </div>
               ) : (
@@ -147,6 +203,7 @@ function AdminView() {
                     onCancelAppointment={cancelAppointment}
                     onReloadAppointments={reloadAppointments}
                     onBookAppointment={bookAppointment}
+                    onDeletePatient={handleDeletePatient}
                   />
                 </div>
               ) : (

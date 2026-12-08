@@ -9,6 +9,7 @@ import {
 } from '../services/patientPortalService'
 import { getWeekDays, shiftWeeks, formatWeekRange, formatLongDate, toDateKey } from '../utils/dateUtils'
 import { getErrorMessage } from '../utils/errorMessages'
+import { isActiveDoctor } from '../utils/doctorStatus'
 import styles from './PatientBookingView.module.css'
 
 function PatientBookingView() {
@@ -38,7 +39,9 @@ function PatientBookingView() {
   const to = toDateKey(weekDays[6])
   // No se navega a semanas totalmente pasadas
   const isCurrentWeek = from <= toDateKey(getWeekDays(new Date())[0])
-  const selectedDoctor = doctors.find(d => String(d.id) === String(doctorId))
+  // Se guardan todos los vinculados para distinguir "sin médicos" de "ninguno activo"
+  const activeDoctors = doctors.filter(isActiveDoctor)
+  const selectedDoctor = activeDoctors.find(d => String(d.id) === String(doctorId))
 
   // Solo para el saludo del header; si falla, la pantalla se muestra igual
   useEffect(() => {
@@ -71,8 +74,9 @@ function PatientBookingView() {
         const data = await getMyDoctors()
         if (ignore) return
         setDoctors(data)
-        // Al entrar queda elegido el primer doctor de la lista
-        if (data.length > 0) setDoctorId(String(data[0].id))
+        // Al entrar queda elegido el primer doctor activo de la lista
+        const firstActive = data.find(isActiveDoctor)
+        if (firstActive) setDoctorId(String(firstActive.id))
       } catch (err) {
         if (ignore) return
         if (err.status === 401) {
@@ -182,8 +186,8 @@ function PatientBookingView() {
         <section className={styles.card}>
           <div className={styles.cardHeader}>
             <h1 className={styles.title}>Agendar turno</h1>
-            {!doctorsLoading && !doctorsError && doctors.length > 0 && (
-              <DoctorSelect doctors={doctors} selectedId={doctorId} onChange={handleDoctorChange} />
+            {!doctorsLoading && !doctorsError && activeDoctors.length > 0 && (
+              <DoctorSelect doctors={activeDoctors} selectedId={doctorId} onChange={handleDoctorChange} />
             )}
           </div>
 
@@ -192,8 +196,11 @@ function PatientBookingView() {
           {!doctorsLoading && !doctorsError && doctors.length === 0 && (
             <p className={styles.text}>Todavía no tenés un doctor vinculado. Pedile a tu doctor que te vincule.</p>
           )}
+          {!doctorsLoading && !doctorsError && doctors.length > 0 && activeDoctors.length === 0 && (
+            <p className={styles.text}>No tenés médicos disponibles para sacar turno.</p>
+          )}
 
-          {!doctorsLoading && !doctorsError && doctors.length > 0 && (
+          {!doctorsLoading && !doctorsError && activeDoctors.length > 0 && (
             <>
               {notice && <p className={styles.error} role="alert">{notice}</p>}
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { getAvatarVariant } from '../../utils/patientFormat';
 import EditDoctorModal from '../../modal/EditDoctorModal';
 import AssignPatientModal from '../../modal/AssignPatientModal';
+import PatientConfirmModal from '../../modal/PatientConfirmModal';
 import styles from './DoctorCard.module.css';
 
 const AVATAR_CLASSES = {
@@ -16,23 +17,29 @@ const DoctorCard = ({
   firstName,
   lastName,
   email,
+  isActive,
   onUpdateDoctor,
   allPatients = [],
   onAssignPatient,
   onRemovePatient,
+  onDeactivateDoctor,
+  onReactivateDoctor,
 }) => {
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
+  const [isConfirmingDeactivate, setIsConfirmingDeactivate] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState(null);
 
   const fullName = `${firstName} ${lastName}`;
   const initial = firstName?.charAt(0).toUpperCase();
   const avatarClass = AVATAR_CLASSES[getAvatarVariant(fullName)];
+  const inactive = isActive === false;
 
   const facts = [
     { label: 'Correo', value: email },
-    { label: 'Rol', value: 'Médico' },
+    { label: 'Rol', value: inactive ? 'Médico (dado de baja)' : 'Médico' },
   ];
 
   
@@ -68,6 +75,32 @@ const DoctorCard = ({
     await onAssignPatient(id, patientId);
   };
 
+  // Si falla, se cierra la confirmación y el error se muestra en la card
+  const handleConfirmDeactivate = async () => {
+    setSubmitting(true);
+    setActionError(null);
+    try {
+      await onDeactivateDoctor(id);
+    } catch (err) {
+      setActionError(`No se pudo dar de baja: ${err.message}`);
+    } finally {
+      setSubmitting(false);
+      setIsConfirmingDeactivate(false);
+    }
+  };
+
+  const handleReactivate = async () => {
+    setSubmitting(true);
+    setActionError(null);
+    try {
+      await onReactivateDoctor(id);
+    } catch (err) {
+      setActionError(`No se pudo reactivar: ${err.message}`);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <div className={styles.doctorCard}>
       <section className={styles.header}>
@@ -76,7 +109,10 @@ const DoctorCard = ({
             {initial}
           </div>
           <div className={styles.identityText}>
-            <h1 className={styles.name}>{fullName}</h1>
+            <div className={styles.nameRow}>
+              <h1 className={styles.name}>{fullName}</h1>
+              {inactive && <span className={styles.badgeInactive}>Dado de baja</span>}
+            </div>
             <dl className={styles.facts}>
               {facts.map((fact) => (
                 <div key={fact.label} className={styles.fact}>
@@ -96,6 +132,27 @@ const DoctorCard = ({
           >
             Editar datos
           </button>
+          {inactive ? (
+            <button
+              type="button"
+              onClick={handleReactivate}
+              className={styles.secondaryBtn}
+              disabled={submitting}
+            >
+              {submitting ? 'Reactivando...' : 'Reactivar'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setActionError(null);
+                setIsConfirmingDeactivate(true);
+              }}
+              className={styles.dangerBtn}
+            >
+              Dar de baja como médico
+            </button>
+          )}
         </div>
       </section>
 
@@ -115,6 +172,8 @@ const DoctorCard = ({
             type="button"
             className={styles.assignBtn}
             onClick={() => setIsAssignModalOpen(true)}
+            disabled={inactive}
+            title={inactive ? 'No se pueden asignar pacientes a un médico dado de baja. Reactivalo primero.' : undefined}
           >
             + Asignar Paciente
           </button>
@@ -165,6 +224,20 @@ const DoctorCard = ({
           onClose={() => setIsAssignModalOpen(false)}
           onAssign={handleAssign}
         />
+      )}
+
+      {isConfirmingDeactivate && (
+        <PatientConfirmModal
+          title="Dar de baja como médico"
+          confirmLabel="Dar de baja"
+          danger
+          submitting={submitting}
+          onConfirm={handleConfirmDeactivate}
+          onClose={() => setIsConfirmingDeactivate(false)}
+        >
+          <p>¿Dar de baja a {fullName} como médico?</p>
+          <p>Se cancelan sus turnos futuros. Sigue pudiendo entrar como paciente y se lo puede reactivar más adelante.</p>
+        </PatientConfirmModal>
       )}
     </div>
   );

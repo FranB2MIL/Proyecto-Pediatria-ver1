@@ -51,6 +51,17 @@
   background-color: #962d23;
 }
 
+/* Aviso de reactivación al crear un médico */
+.notice {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid #d9a441;
+  border-radius: 8px;
+  background-color: #fbf1de;
+  color: #8a5a0a;
+  font-size: 0.85rem;
+}
+
 .doctorListItems {
   list-style: none;
   margin: 0;

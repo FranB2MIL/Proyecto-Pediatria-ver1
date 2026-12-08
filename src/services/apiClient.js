@@ -1,14 +1,16 @@
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5072/api'
 
+// Con { withStatus: true } devuelve { status, data } en vez de solo data
 export async function apiFetch(path, options = {}) {
+  const { withStatus = false, ...fetchOptions } = options
   const token = localStorage.getItem('token')
 
   const response = await fetch(`${API_URL}${path}`, {
-    ...options,
+    ...fetchOptions,
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
+      ...fetchOptions.headers,
     },
   })
 
@@ -38,7 +40,7 @@ export async function apiFetch(path, options = {}) {
     throw error
   }
 
-  if (response.status === 204) return null
+  const data = response.status === 204 ? null : await response.json()
 
-  return response.json()
+  return withStatus ? { status: response.status, data } : data
 }

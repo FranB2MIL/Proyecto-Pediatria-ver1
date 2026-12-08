@@ -3,6 +3,7 @@ import { getAvatarVariant } from '../../utils/patientFormat';
 import { formatDate, formatLongDate, isSlotPast } from '../../utils/dateUtils';
 import { getErrorMessage } from '../../utils/errorMessages';
 import { APPOINTMENT_STATUS } from '../../constants/appointmentStatus';
+import { isActiveDoctor } from '../../utils/doctorStatus';
 import EditProfileModal from '../../modal/EditProfileModal';
 import PatientConfirmModal from '../../modal/PatientConfirmModal';
 import AdminBookAppointmentModal from '../../modal/AdminBookAppointmentModal';
@@ -24,6 +25,7 @@ const AdminPatientCard = ({
   onBookAppointment,
   onCancelAppointment,
   onReloadAppointments,
+  onDeletePatient,
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [isBooking, setIsBooking] = useState(false);
@@ -31,10 +33,15 @@ const AdminPatientCard = ({
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
 
   const fullName = `${patient.firstName} ${patient.lastName}`;
   const avatarClass = AVATAR_CLASSES[getAvatarVariant(fullName)];
-  const hasDoctors = patient.doctors.length > 0;
+  // Solo los médicos activos pueden recibir turnos nuevos
+  const hasAnyDoctor = patient.doctors.length > 0;
+  const hasDoctors = patient.doctors.some(isActiveDoctor);
 
   const facts = [
     { label: 'DNI', value: patient.dni },
@@ -84,6 +91,23 @@ const AdminPatientCard = ({
       }
     } finally {
       setCancelling(false);
+    }
+  };
+
+  const handleCloseDelete = () => {
+    setIsConfirmingDelete(false);
+    setDeleteError(null);
+  };
+
+  // En éxito AdminView deselecciona al paciente y esta card se desmonta
+  const handleConfirmDelete = async () => {
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await onDeletePatient(patient.id);
+    } catch (err) {
+      setDeleteError(getErrorMessage(err));
+      setDeleting(false);
     }
   };
 
@@ -150,21 +174,40 @@ const AdminPatientCard = ({
           >
             Editar datos
           </button>
+          <button
+            type="button"
+            className={cardStyles.dangerBtn}
+            onClick={() => setIsConfirmingDelete(true)}
+          >
+            Eliminar cuenta
+          </button>
         </div>
       </section>
 
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Médicos ({patient.doctors.length})</h2>
-        {!hasDoctors ? (
+        {!hasAnyDoctor ? (
           <p className={cardStyles.emptyText}>
             No tiene médicos asignados. Asignalo desde la pestaña Médicos para poder darle turnos.
           </p>
         ) : (
-          <ul className={styles.chips}>
-            {patient.doctors.map((d) => (
-              <li key={d.id} className={styles.chip}>{d.firstName} {d.lastName}</li>
-            ))}
-          </ul>
+          <>
+            <ul className={styles.chips}>
+              {patient.doctors.map((d) => (
+                <li
+                  key={d.id}
+                  className={`${styles.chip} ${isActiveDoctor(d) ? '' : styles.chipInactive}`}
+                >
+                  {d.firstName} {d.lastName}{isActiveDoctor(d) ? '' : ' (dado de baja)'}
+                </li>
+              ))}
+            </ul>
+            {!hasDoctors && (
+              <p className={cardStyles.emptyText}>
+                Ninguno de sus médicos está activo. Asignale uno desde la pestaña Médicos para poder darle turnos.
+              </p>
+            )}
+          </>
         )}
       </section>
 
@@ -179,7 +222,11 @@ const AdminPatientCard = ({
               setIsBooking(true);
             }}
             disabled={!hasDoctors}
-            title={hasDoctors ? undefined : 'Primero asignale un médico'}
+            title={
+              hasDoctors ? undefined
+                : hasAnyDoctor ? 'Sus médicos están dados de baja: asignale uno activo'
+                  : 'Primero asignale un médico'
+            }
           >
             + Nuevo turno
           </button>
@@ -248,6 +295,25 @@ const AdminPatientCard = ({
           <p>¿Cancelar el turno de {fullName}?</p>
           <p>Dr/a. {appointmentToCancel.doctorName}</p>
           <p>{formatLongDate(appointmentToCancel.date)} · {appointmentToCancel.startTime} h</p>
+        </PatientConfirmModal>
+      )}
+
+      {isConfirmingDelete && (
+        <PatientConfirmModal
+          title="Eliminar cuenta"
+          confirmLabel="Eliminar cuenta"
+          danger
+          submitting={deleting}
+          error={deleteError}
+          onConfirm={handleConfirmDelete}
+          onClose={handleCloseDelete}
+        >
+          <p>¿Eliminar la cuenta de {fullName}?</p>
+          <p>
+            Se cancelan sus turnos futuros y, si además es médico, deja de atender.
+            Su historia clínica se conserva.
+          </p>
+          <p>Puede recuperar la cuenta registrándose otra vez con el mismo mail y DNI.</p>
         </PatientConfirmModal>
       )}
     </div>
