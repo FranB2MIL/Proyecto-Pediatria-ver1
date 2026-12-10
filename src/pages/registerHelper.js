@@ -24,7 +24,7 @@ export const initialRegisterForm = {
     confirmPassword: '',
 }
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function validateAccountForm(formData) {
     const errors = {}

@@ -24,6 +24,24 @@ const withDoctorName = (item) => ({
   doctorName: [item.doctorFirstName, item.doctorLastName].filter(Boolean).join(' '),
 });
 
+// Alta de paciente por el admin. Mismo body que el registro; no devuelve token.
+export async function createAdminPatient(formData) {
+  return await apiFetch('/admin/patients', {
+    method: 'POST',
+    body: JSON.stringify({
+      firstName: formData.firstName,
+      lastName: formData.lastName,
+      dateOfBirth: formData.dateOfBirth,
+      dni: formData.dni,
+      healthInsurance: formData.healthInsurance,
+      insuranceNumber: formData.insuranceNumber,
+      email: formData.email,
+      password: formData.password,
+      phoneNumber: formData.phoneNumber,
+    }),
+  });
+}
+
 export async function getAdminPatient(patientId) {
   return await apiFetch(`/admin/patients/${patientId}`);
 }

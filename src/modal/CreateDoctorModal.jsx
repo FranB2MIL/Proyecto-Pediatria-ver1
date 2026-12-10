@@ -10,7 +10,15 @@ const FIELDS = [
   { key: 'password', label: 'Contraseña inicial', type: 'password' },
 ]
 
-export default function CreateDoctorModal({ onClose, onSave }) {
+// Alta de cuenta con datos personales, mail y contraseña inicial. Se usa para médicos y,
+// cambiando los textos, para pacientes (los campos son los mismos que pide el back).
+export default function CreateDoctorModal({
+  onClose,
+  onSave,
+  title = 'Agregar Médico',
+  submitLabel = 'Crear Médico',
+  errorFallback = 'Error al crear el médico',
+}) {
   const [formData, setFormData] = useState(initialAccountForm)
   const [fieldErrors, setFieldErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
@@ -35,7 +43,7 @@ export default function CreateDoctorModal({ onClose, onSave }) {
       await onSave(formData)
       onClose()
     } catch (err) {
-      setError(err.message || 'Error al crear el médico')
+      setError(err.message || errorFallback)
     } finally {
       setSubmitting(false)
     }
@@ -44,7 +52,7 @@ export default function CreateDoctorModal({ onClose, onSave }) {
   return (
     <div className={styles.overlay}>
       <div className={styles.modal} >
-        <h3 className={styles.title}>Agregar Médico</h3>
+        <h3 className={styles.title}>{title}</h3>
 
         <form onSubmit={handleSubmit} className={styles.form} noValidate>
           {FIELDS.map(({ key, label, type }) => (
@@ -79,7 +87,7 @@ export default function CreateDoctorModal({ onClose, onSave }) {
               className={styles.submitBtn}
               disabled={submitting}
             >
-              {submitting ? 'Guardando...' : 'Crear Médico'}
+              {submitting ? 'Guardando...' : submitLabel}
             </button>
           </div>
         </form>
