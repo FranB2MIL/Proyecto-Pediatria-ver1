@@ -13,7 +13,8 @@ import {
   assignPatientToDoctor,
   removePatientFromDoctor,
   updateAdminPatient,
-  deleteAdminPatient
+  deleteAdminPatient,
+  createAdminPatient
 } from '../services/adminService';
 
 function AdminView() {
@@ -31,6 +32,7 @@ function AdminView() {
       setPatientsError(null);
       const data = await getAdminPatients();
       setPatients(data || []);
+      return data || [];
     } catch (err) {
       setPatientsError(err.message);
     } finally {
@@ -52,6 +54,14 @@ function AdminView() {
     bookAppointment,
     cancelAppointment,
   } = usePatientAppointments(selectedPatientId);
+
+  // Crea el paciente y lo deja seleccionado. Si falla, el error sube al modal.
+  const handleCreatePatient = async (formData) => {
+    const created = await createAdminPatient(formData);
+    const list = await loadPatients();
+    const newPatient = list?.find((p) => p.email === created?.email);
+    if (newPatient) setSelectedPatientId(newPatient.id);
+  };
 
   const handleUpdatePatient = async (patientId, data) => {
     await updateAdminPatient(patientId, data);
@@ -188,6 +198,7 @@ function AdminView() {
               loading={patientsLoading}
               error={patientsError}
               onSelectPatient={(patient) => setSelectedPatientId(patient.id)}
+              onCreatePatient={handleCreatePatient}
             />
 
             <div className={styles.infoColumn}>

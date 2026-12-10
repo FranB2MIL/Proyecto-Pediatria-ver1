@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import { normalize } from '../../utils/text';
 import DoctorListItem from '../doctorListItem/DoctorListItem';
+import CreateDoctorModal from '../../modal/CreateDoctorModal';
 import styles from '../doctorList/DoctorList.module.css';
 
-export default function AdminPatientList({ patients, loading, error, onSelectPatient }) {
+// Lista de todos los pacientes para el admin. Los médicos también aparecen,
+// porque con la herencia todo médico es paciente.
+export default function AdminPatientList({ patients, loading, error, onSelectPatient, onCreatePatient }) {
   const [query, setQuery] = useState('');
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const term = normalize(query.trim());
   const filteredPatients = patients.filter((patient) => {
@@ -26,6 +30,25 @@ export default function AdminPatientList({ patients, loading, error, onSelectPat
         onChange={(e) => setQuery(e.target.value)}
         className={styles.searchInput}
       />
+
+      <button
+        type="button"
+        className={styles.addButton}
+        onClick={() => setIsModalOpen(true)}
+      >
+        Agregar Paciente
+      </button>
+
+      {/* Mismo formulario que el alta de médico: los datos que pide el back son los mismos */}
+      {isModalOpen && (
+        <CreateDoctorModal
+          title="Agregar Paciente"
+          submitLabel="Crear Paciente"
+          errorFallback="Error al crear el paciente"
+          onClose={() => setIsModalOpen(false)}
+          onSave={onCreatePatient}
+        />
+      )}
 
       {loading && <p>Cargando pacientes...</p>}
       {error && <p style={{ color: 'red' }}>Error: {error}</p>}

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Modal from 'react-bootstrap/Modal'
 import { toProfileForm, validateProfileForm, toProfilePayload } from './editProfileModalHelper.js'
 import { getErrorMessage } from '../utils/errorMessages'
+import { EMAIL_REGEX } from '../pages/registerHelper'
 import styles from './EditProfileModal.module.css'
 
 const FIELDS = [
@@ -17,11 +18,17 @@ const FIELDS = [
 
 // onSave recibe los datos ya validados y devuelve una promesa: si falla, el modal
 // queda abierto y muestra el error; si sale bien, el que lo abrió decide cerrarlo.
-  const EditProfileModal = ({
+const EditProfileModal = ({
   profile, onClose, onSave,
   title = 'Editar mis datos',
   note = 'Para cambiar el DNI o el email contactá a tu doctor/clínica.',
-  }) => {
+  emailEditable = false, // el admin sí puede cambiar el email; el paciente no
+}) => {
+  // El email deja de ser de solo lectura cuando lo edita el admin
+  const fields = FIELDS.map(field =>
+    field.key === 'email' && emailEditable ? { ...field, readOnly: false, required: true } : field
+  )
+
   const [formData, setFormData] = useState(() => toProfileForm(profile))
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
@@ -47,13 +54,17 @@ const FIELDS = [
   const handleSubmit = async (e) => {
     e.preventDefault()
     const validationErrors = validateProfileForm(formData)
+    if (emailEditable && !EMAIL_REGEX.test(formData.email.trim())) {
+      validationErrors.email = 'Ingresá un email válido.'
+    }
     setErrors(validationErrors)
     if (Object.keys(validationErrors).length > 0) return
 
     setSaving(true)
     setSubmitError(null)
     try {
-      await onSave(toProfilePayload(formData))
+      const payload = toProfilePayload(formData)
+      await onSave(emailEditable ? { ...payload, email: formData.email.trim() } : payload)
     } catch (err) {
       // El back valida con DataAnnotations: un 400 sin { message } llega como "Error 400"
       setSubmitError(err.status === 400 && err.message === 'Error 400' ? 'Revisá los datos ingresados' : getErrorMessage(err))
@@ -72,7 +83,7 @@ const FIELDS = [
           <p className={styles.errorMessage} role="alert">No pudimos guardar tus datos: {submitError}</p>
         )}
         <form onSubmit={handleSubmit} id="edit-profile-form" className={styles.form} noValidate>
-          {FIELDS.map(field => {
+          {fields.map(field => {
             const inputId = `profile-${field.key}`
             const errorId = `${inputId}-error`
             const hasError = Boolean(errors[field.key])

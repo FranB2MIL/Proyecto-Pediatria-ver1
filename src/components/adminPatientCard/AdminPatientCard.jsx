@@ -267,7 +267,8 @@ const AdminPatientCard = ({
         <EditProfileModal
           profile={patient}
           title={`Editar datos de ${fullName}`}
-          note="El DNI y el email no se pueden modificar."
+          note="El DNI no se puede modificar."
+          emailEditable
           onClose={() => setIsEditing(false)}
           onSave={handleSaveProfile}
         />
