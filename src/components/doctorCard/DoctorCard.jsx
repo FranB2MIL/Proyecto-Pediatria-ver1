@@ -48,9 +48,9 @@ const DoctorCard = ({
   );
 
 
-  const availablePatients = allPatients.filter(
-    (p) => !p.doctors?.some((doc) => doc.id === id)
-  );
+const availablePatients = allPatients.filter(
+  (p) => p.id !== id && !p.doctors?.some((doc) => doc.id === id)
+);
 
   const handleEdit = async (formData) => {
     try {
